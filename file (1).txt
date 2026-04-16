@@ -1,0 +1,2159 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Ultimate Clicker</title>
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#050014" />
+    <link rel="manifest" href="manifest.json" />
+
+    <style>
+      * {
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      body {
+        font-family: Arial, sans-serif;
+        padding: 0;
+        margin: 0;
+        background: #f2f2f2;
+        color: #000;
+        overflow-y: auto;
+      }
+
+      .topbar {
+        display: flex;
+        justify-content: center;
+        gap: 16px;
+        padding: 10px 0;
+        background: #111;
+        color: #fff;
+        position: sticky;
+        top: 0;
+        z-index: 1000;
+        flex-wrap: wrap;
+      }
+
+      .tab-btn {
+        position: relative;
+        cursor: pointer;
+        font-size: 14px;
+        padding: 6px 4px;
+        touch-action: manipulation;
+      }
+
+      .tab-btn.active::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: -4px;
+        margin: 0 auto;
+        width: 80%;
+        height: 3px;
+        background: #39d9ff;
+        box-shadow: 0 0 8px #39d9ff;
+        border-radius: 2px;
+      }
+
+      .tab-btn.hidden-admin {
+        display: none;
+      }
+
+      .container {
+        padding: 16px;
+        text-align: center;
+        max-width: 600px;
+        margin: 0 auto;
+      }
+
+      h2 {
+        margin-bottom: 8px;
+        font-size: 22px;
+      }
+
+      #clock {
+        font-size: 13px;
+        margin-bottom: 8px;
+        opacity: 0.8;
+      }
+
+      #score {
+        font-size: 22px;
+        margin-bottom: 4px;
+      }
+
+      #gemsDisplay {
+        font-size: 16px;
+        margin-bottom: 4px;
+      }
+
+      #shardsDisplay {
+        font-size: 15px;
+        margin-bottom: 6px;
+      }
+
+      #prestigeDisplay {
+        font-size: 15px;
+        margin-bottom: 8px;
+      }
+
+      #comboDisplay {
+        font-size: 13px;
+        margin-bottom: 6px;
+        opacity: 0.9;
+      }
+
+      button {
+        padding: 12px 18px;
+        font-size: 16px;
+        margin: 6px;
+        border: none;
+        border-radius: 10px;
+        cursor: pointer;
+        transition: 0.15s;
+        touch-action: manipulation;
+      }
+
+      button:active {
+        transform: scale(0.97);
+      }
+
+      #clickBtn { background: #4CAF50; color: white; }
+      #upgradeBtn { background: #2196F3; color: white; }
+      #autoBtn { background: #FF9800; color: white; }
+      #prestigeBtn { background: purple; color: white; }
+      #goldenBtn {
+        background: gold;
+        color: black;
+        font-weight: bold;
+        display: none;
+        animation: glow 1s infinite alternate;
+      }
+      #dailyBtn { background: #009688; color: white; }
+      #questDailyBtn { background: #3f51b5; color: white; }
+      #questWeeklyBtn { background: #673ab7; color: white; }
+      #lootboxBtn { background: #9c27b0; color: white; }
+
+      @keyframes glow {
+        from { box-shadow: 0 0 5px gold; }
+        to { box-shadow: 0 0 20px gold; }
+      }
+
+      .floatText {
+        position: absolute;
+        font-size: 18px;
+        font-weight: bold;
+        color: #4CAF50;
+        opacity: 1;
+        animation: floatUp 1s ease-out forwards;
+        pointer-events: none;
+      }
+
+      @keyframes floatUp {
+        0% { transform: translateY(0); opacity: 1; }
+        100% { transform: translateY(-40px); opacity: 0; }
+      }
+
+      .crit {
+        color: red;
+        font-size: 24px;
+        text-shadow: 0 0 5px black;
+      }
+
+      #achievementPopup {
+        position: fixed;
+        top: 20px;
+        right: -300px;
+        background: #222;
+        color: white;
+        padding: 12px 16px;
+        border-radius: 8px;
+        font-size: 16px;
+        box-shadow: 0 0 10px black;
+        transition: right 0.5s;
+        z-index: 9999;
+      }
+
+      .panel {
+        display: none;
+        margin-top: 10px;
+      }
+
+      .panel.active {
+        display: block;
+      }
+
+      #bossHpBarOuter {
+        width: 100%;
+        max-width: 400px;
+        height: 20px;
+        background: #444;
+        margin: 10px auto;
+        border-radius: 10px;
+        overflow: hidden;
+      }
+      #bossHpBarInner {
+        height: 100%;
+        width: 100%;
+        background: #e53935;
+      }
+
+      #leaderTable {
+        width: 100%;
+        max-width: 400px;
+        margin: 10px auto;
+        border-collapse: collapse;
+      }
+      #leaderTable th, #leaderTable td {
+        border: 1px solid #999;
+        padding: 4px 6px;
+        font-size: 13px;
+      }
+
+      input {
+        padding: 8px 10px;
+        font-size: 15px;
+        border-radius: 8px;
+        border: 1px solid #aaa;
+        margin: 6px 0;
+        width: 80%;
+        max-width: 260px;
+      }
+
+      select {
+        padding: 6px 8px;
+        border-radius: 8px;
+        border: 1px solid #aaa;
+        font-size: 14px;
+      }
+
+      .event-box {
+        margin-top: 10px;
+        padding: 10px;
+        border-radius: 10px;
+        background: rgba(0,0,0,0.05);
+        font-size: 14px;
+      }
+
+      .pet-card {
+        border-radius: 10px;
+        padding: 8px;
+        margin: 6px auto;
+        max-width: 360px;
+        background: rgba(0,0,0,0.05);
+        font-size: 13px;
+      }
+
+      .pet-legendary { border: 2px solid gold; }
+      .pet-epic { border: 2px solid #9c27b0; }
+      .pet-rare { border: 2px solid #2196f3; }
+      .pet-common { border: 2px solid #777; }
+
+      /* THEMES */
+
+      body.neon {
+        background: #050014;
+        color: #39d9ff;
+      }
+      body.neon button {
+        background: #ff2bd4;
+        color: white;
+        box-shadow: 0 0 10px #ff2bd4;
+      }
+
+      body.inferno {
+        background: linear-gradient(#2b0000, #8b0000);
+        color: #ffae00;
+      }
+      body.inferno button {
+        background: #ff3c00;
+        color: white;
+        box-shadow: 0 0 10px #ff3c00;
+      }
+
+      body.frost {
+        background: #dff6ff;
+        color: #003f5c;
+      }
+      body.frost button {
+        background: rgba(255,255,255,0.6);
+        backdrop-filter: blur(5px);
+        border: 2px solid #a8e6ff;
+        color: #003f5c;
+      }
+
+      body.retro {
+        background: #9bbc0f;
+        color: #0f380f;
+        font-family: "Courier New", monospace;
+      }
+      body.retro button {
+        background: #8bac0f;
+        border: 4px solid #0f380f;
+        color: #0f380f;
+        font-family: "Courier New", monospace;
+      }
+
+      body.gold {
+        background: #000000;
+        color: #ffd700;
+      }
+      body.gold button {
+        background: #111111;
+        border: 2px solid #ffd700;
+        color: #ffd700;
+        box-shadow: 0 0 10px #ffd700;
+      }
+
+      @media (max-width: 480px) {
+        .topbar {
+          gap: 10px;
+          font-size: 13px;
+        }
+        .tab-btn {
+          font-size: 13px;
+        }
+        button {
+          width: 90%;
+          max-width: 320px;
+        }
+      }
+
+      /* ADMIN PANEL */
+      #panel-admin {
+        text-align: left;
+        font-size: 14px;
+      }
+      #panel-admin h3 {
+        margin-top: 14px;
+        margin-bottom: 4px;
+      }
+      #panel-admin button.small {
+        padding: 6px 10px;
+        font-size: 13px;
+        margin: 2px;
+      }
+      #adminHint {
+        font-size: 12px;
+        opacity: 0.7;
+        margin-top: 8px;
+      }
+
+      /* DUNGEON — Crystal Cavern Theme */
+
+      #panel-dungeon {
+        background: linear-gradient(180deg, #0a0f2d, #1a2a6c, #3a1c71);
+        color: #e0eaff;
+        padding: 16px;
+        border-radius: 12px;
+        box-shadow: 0 0 20px rgba(80, 120, 255, 0.4);
+      }
+
+      #dungeonWrapper {
+        margin-top: 10px;
+      }
+
+      #dungeonWaveText {
+        font-size: 20px;
+        font-weight: bold;
+        margin-bottom: 12px;
+        text-shadow: 0 0 10px #7ab6ff;
+      }
+
+      #dungeonSideBySide {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 20px;
+      }
+
+      .dungeonColumn {
+        width: 45%;
+        text-align: center;
+      }
+
+      #enemySprite, #playerSprite {
+        font-size: 48px;
+        margin-top: 10px;
+        text-shadow: 0 0 12px rgba(255,255,255,0.4);
+      }
+
+      #enemyHpBarOuter, #playerHpBarOuter {
+        width: 100%;
+        height: 18px;
+        background: rgba(255,255,255,0.15);
+        border-radius: 10px;
+        overflow: hidden;
+        margin-bottom: 6px;
+      }
+
+      #enemyHpBarInner {
+        height: 100%;
+        width: 100%;
+        background: #ff4d4d;
+      }
+
+      #playerHpBarInner {
+        height: 100%;
+        width: 100%;
+        background: #4dff8a;
+      }
+
+      #dungeonButtons {
+        display: flex;
+        justify-content: space-around;
+        margin-bottom: 20px;
+      }
+
+      #dungeonAttackBtn {
+        background: #4d9eff;
+        color: white;
+        width: 45%;
+      }
+
+      #dungeonHeavyBtn {
+        background: #ff4df0;
+        color: white;
+        width: 45%;
+      }
+
+      #dungeonStartBtn {
+        background: #7ab6ff;
+        color: black;
+        font-weight: bold;
+        width: 80%;
+        margin-top: 10px;
+      }
+
+      #dungeonMessage {
+        margin-top: 12px;
+        font-size: 16px;
+        min-height: 24px;
+        text-shadow: 0 0 8px rgba(255,255,255,0.4);
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="topbar">
+      <div class="tab-btn active" onclick="switchTab('game', this)">Game</div>
+      <div class="tab-btn" onclick="switchTab('shop', this)">Shop</div>
+      <div class="tab-btn" onclick="switchTab('boss', this)">Boss</div>
+      <div class="tab-btn" onclick="switchTab('quests', this)">Quests</div>
+      <div class="tab-btn" onclick="switchTab('dungeon', this)">Dungeon</div>
+      <div class="tab-btn" onclick="switchTab('leader', this)">Leaderboard</div>
+      <div class="tab-btn" onclick="switchTab('settings', this)">Settings</div>
+      <div id="adminTabBtn" class="tab-btn hidden-admin" onclick="switchTab('admin', this)">Admin</div>
+    </div>
+
+    <div id="achievementPopup"></div>
+
+    <div class="container">
+      <div id="clock"></div>
+
+      <!-- GAME TAB -->
+      <div id="panel-game" class="panel active">
+        <h2>🔥 Ultimate Clicker Game</h2>
+
+        <p id="score">Score: 0</p>
+        <p id="gemsDisplay">Gems: 0</p>
+        <p id="shardsDisplay">Shards: 0</p>
+        <p id="prestigeDisplay">Prestige: 0 (x1.0 boost)</p>
+        <p id="comboDisplay">Combo: x1.0 (0 hits)</p>
+
+        <button id="clickBtn" onclick="addPoint(event)">Tap!</button>
+        <br>
+
+        <button id="upgradeBtn" onclick="buyUpgrade()">
+          Upgrade (+1 per tap) — Cost: <span id="upgradeCost">20</span>
+        </button>
+
+        <button id="autoBtn" onclick="buyAuto()">
+          Auto‑Tapper (+1/sec) — Cost: <span id="autoCost">50</span>
+        </button>
+
+        <br>
+        <button id="goldenBtn" onclick="goldenReward()">GOLDEN BONUS!</button>
+
+        <br>
+        <button id="prestigeBtn" onclick="prestige()">Prestige Reset (Gain Boost)</button>
+
+        <br>
+        <button id="dailyBtn" onclick="claimDaily()">Claim Daily Reward</button>
+        <p id="dailyStatus"></p>
+
+        <div class="event-box">
+          <strong>Random Event:</strong>
+          <p id="eventText">No event active.</p>
+          <button id="eventChoiceA" style="display:none;" onclick="chooseEvent('A')"></button>
+          <button id="eventChoiceB" style="display:none;" onclick="chooseEvent('B')"></button>
+        </div>
+
+        <br>
+        <label>Theme:
+          <select id="themeSelect" onchange="changeTheme(this.value)">
+            <option value="neon">Neon Pulse</option>
+            <option value="inferno">Inferno Core</option>
+            <option value="frost">Crystal Frost</option>
+            <option value="retro">Retro Pixel</option>
+            <option value="gold" disabled>Prestige Gold (Locked)</option>
+          </select>
+        </label>
+      </div>
+
+      <!-- SHOP TAB -->
+      <div id="panel-shop" class="panel">
+        <h2>🛒 Shop</h2>
+        <p>Spend score on permanent upgrades.</p>
+        <button onclick="buyShopItem('power')">
+          +5 Tap Power — Cost: <span id="shopPowerCost">200</span>
+        </button>
+        <br>
+        <button onclick="buyShopItem('auto')">
+          +2 Auto‑Tappers — Cost: <span id="shopAutoCost">300</span>
+        </button>
+        <br>
+        <button onclick="buyShopItem('boost')">
+          +0.2 Prestige Boost — Cost: <span id="shopBoostCost">500</span>
+        </button>
+
+        <h3>🗡 Weapons & Armor</h3>
+        <p>Boost your combat stats for boss fights.</p>
+        <button onclick="buyGear('weapon')">
+          Buy Weapon (+10 Attack) — Cost: <span id="weaponCost">400</span>
+        </button>
+        <br>
+        <button onclick="buyGear('armor')">
+          Buy Armor (+20 HP, +2 Defense) — Cost: <span id="armorCost">350</span>
+        </button>
+
+        <h3>💎 Gem Shop</h3>
+        <p>Spend Gems for powerful bonuses.</p>
+        <button onclick="buyGemUpgrade('tap')">
+          +10 Tap Power — Cost: <span id="gemTapCost">20</span> Gems
+        </button>
+        <br>
+        <button onclick="buyGemUpgrade('auto')">
+          +5 Auto‑Tappers — Cost: <span id="gemAutoCost">30</span> Gems
+        </button>
+        <br>
+        <button onclick="buyGemUpgrade('boost')">
+          +0.5 Prestige Boost — Cost: <span id="gemBoostCost">40</span> Gems
+        </button>
+
+        <h3>🎁 Loot Box</h3>
+        <p>Spend Gems for random rewards.</p>
+        <button id="lootboxBtn" onclick="openLootbox()">
+          Open Loot Box — Cost: <span id="lootboxCost">15</span> Gems
+        </button>
+        <p id="lootboxResult"></p>
+
+        <h3>🐾 Pets</h3>
+        <p>Use Gems to adopt pets that boost your stats.</p>
+        <button onclick="rollPet()">Adopt Random Pet — Cost: <span id="petRollCost">25</span> Gems</button>
+        <p id="petRollResult"></p>
+        <div id="petList"></div>
+      </div>
+
+      <!-- BOSS TAB -->
+      <div id="panel-boss" class="panel">
+        <h2>👹 Boss Fight</h2>
+        <p id="bossStatus">Tap "Start Boss" to begin.</p>
+
+        <p>
+          Player HP: <span id="playerHpText">100 / 100</span><br />
+          Attack: <span id="playerAtkText">10</span> |
+          Defense: <span id="playerDefText">0</span>
+        </p>
+
+        <div id="bossHpBarOuter">
+          <div id="bossHpBarInner"></div>
+        </div>
+        <p>
+          Boss: <span id="bossNameText">None</span><br />
+          Boss HP: <span id="bossHpText">0 / 0</span><br />
+          Tier: <span id="bossTierText">0</span>
+        </p>
+
+        <button onclick="startBoss()">Start Boss</button>
+        <button onclick="hitBoss()">Attack Boss</button>
+      </div>
+
+      <!-- QUESTS TAB -->
+      <div id="panel-quests" class="panel">
+        <h2>📜 Quests</h2>
+
+        <h3>Daily Quest</h3>
+        <p id="dailyQuestText">Loading daily quest...</p>
+        <p id="dailyQuestProgress"></p>
+        <button id="questDailyBtn" onclick="claimDailyQuest()">Claim Daily Quest Reward</button>
+
+        <h3>Weekly Quest</h3>
+        <p id="weeklyQuestText">Loading weekly quest...</p>
+        <p id="weeklyQuestProgress"></p>
+        <button id="questWeeklyBtn" onclick="claimWeeklyQuest()">Claim Weekly Quest Reward</button>
+      </div>
+
+      <!-- DUNGEON TAB -->
+      <div id="panel-dungeon" class="panel">
+        <h2>🧊 Crystal Cavern — Wave Survival</h2>
+
+        <div id="dungeonWrapper">
+
+          <div id="dungeonWaveText">Wave 1</div>
+
+          <div id="dungeonSideBySide">
+            <div class="dungeonColumn">
+              <h3>Enemy</h3>
+              <div id="enemyHpBarOuter">
+                <div id="enemyHpBarInner"></div>
+              </div>
+              <div id="enemySprite">👹</div>
+            </div>
+
+            <div class="dungeonColumn">
+              <h3>You</h3>
+              <div id="playerHpBarOuter">
+                <div id="playerHpBarInner"></div>
+              </div>
+              <div id="playerSprite">🧍‍♂️</div>
+            </div>
+          </div>
+
+          <div id="dungeonButtons">
+            <button id="dungeonAttackBtn" onclick="dungeonAttack()">Attack</button>
+            <button id="dungeonHeavyBtn" onclick="dungeonHeavyAttack()">Heavy Attack</button>
+          </div>
+
+          <button id="dungeonStartBtn" onclick="startDungeonRun()">Start Run</button>
+
+          <div id="dungeonMessage"></div>
+
+        </div>
+      </div>
+
+      <!-- LEADERBOARD TAB -->
+      <div id="panel-leader" class="panel">
+        <h2>🏆 Leaderboard</h2>
+        <p>Enter a name and submit your best score.</p>
+        <input id="playerName" placeholder="Your name" />
+        <br>
+        <button onclick="submitScore()">Submit Score</button>
+        <button onclick="loadLeaderboard()">Refresh Leaderboard</button>
+
+        <table id="leaderTable">
+          <thead>
+            <tr><th>Rank</th><th>Name</th><th>Score</th></tr>
+          </thead>
+          <tbody id="leaderBody">
+            <tr><td colspan="3">No data yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- SETTINGS TAB -->
+      <div id="panel-settings" class="panel">
+        <h2>⚙️ Settings</h2>
+
+        <p>
+          <label>
+            <input type="checkbox" id="musicToggle" onchange="toggleMusicSetting()" />
+            Music
+          </label>
+        </p>
+        <p>
+          <label>
+            <input type="checkbox" id="sfxToggle" onchange="toggleSfxSetting()" />
+            Sound Effects
+          </label>
+        </p>
+
+        <button onclick="resetGame()">Reset Save</button>
+        <p id="adminHint">Dev hint: press Shift + A to open admin login.</p>
+      </div>
+
+      <!-- ADMIN TAB (HIDDEN BY DEFAULT) -->
+      <div id="panel-admin" class="panel">
+        <h2>🛠 Admin Panel</h2>
+        <p>Only you should ever see this. Password: <code>trappboi</code> (already baked in).</p>
+
+        <h3>Resources</h3>
+        <button class="small" onclick="adminAddScore(1000)">+1,000 Score</button>
+        <button class="small" onclick="adminAddScore(100000)">+100,000 Score</button>
+        <button class="small" onclick="adminAddGems(50)">+50 Gems</button>
+        <button class="small" onclick="adminAddShards(50)">+50 Shards</button>
+
+        <h3>Prestige & Power</h3>
+        <button class="small" onclick="adminAddPrestige(1)">+1 Prestige</button>
+        <button class="small" onclick="adminAddPrestige(10)">+10 Prestige</button>
+        <button class="small" onclick="adminBoostStats()">Boost Stats (Test)</button>
+
+        <h3>Pets</h3>
+        <button class="small" onclick="rollPet()">Roll Pet (Free)</button>
+        <button class="small" onclick="adminLevelAllPets()">Level All Pets +1</button>
+
+        <h3>Boss & Quests</h3>
+        <button class="small" onclick="startBoss()">Spawn Boss</button>
+        <button class="small" onclick="adminKillBoss()">Instant Kill Boss</button>
+        <button class="small" onclick="adminCompleteDaily()">Complete Daily Quest</button>
+        <button class="small" onclick="adminCompleteWeekly()">Complete Weekly Quest</button>
+        <button class="small" onclick="adminResetDaily()">Reset Daily Reward</button>
+
+        <h3>Debug</h3>
+        <button class="small" onclick="saveGame()">Force Save</button>
+        <button class="small" onclick="loadGame()">Force Load</button>
+        <button class="small" onclick="console.log(JSON.parse(localStorage.getItem('clickerSave')))">
+          Log Save to Console
+        </button>
+      </div>
+    </div>
+
+    <audio id="clickSound" src=""></audio>
+    <audio id="critSound" src=""></audio>
+    <audio id="bgMusic" src="" loop></audio>
+
+    <script>
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("service-worker.js").catch(() => {});
+        });
+      }
+
+      let score = 0;
+      let clickPower = 1;
+      let upgradeCost = 20;
+      let autoCost = 50;
+      let autoClickers = 0;
+
+      let prestigePoints = 0;
+      let prestigeBoost = 1;
+
+      let gems = 0;
+      let shards = 0; // NEW CURRENCY
+
+      let gemTapCost = 20;
+      let gemAutoCost = 30;
+      let gemBoostCost = 40;
+      let lootboxCost = 15;
+
+      let currentTheme = "neon";
+
+      let achievements = {
+        firstClick: false,
+        score100: false,
+        score1000: false,
+        tenAutos: false,
+        firstPrestige: false,
+        goldenClick: false,
+        daily: false
+      };
+
+      let lastDaily = null;
+      let lastOfflineTime = null;
+
+      let shopPowerCost = 200;
+      let shopAutoCost = 300;
+      let shopBoostCost = 500;
+
+      // Combat stats
+      let playerMaxHp = 100;
+      let playerHp = 100;
+      let playerAttack = 10;
+      let playerDefense = 0;
+      let weaponCost = 400;
+      let armorCost = 350;
+
+      let bossMaxHp = 0;
+      let bossHp = 0;
+      let bossActive = false;
+      let bossTier = 0;
+      let bossName = "None";
+      let bossAttack = 10;
+      let bossAttackInterval = null;
+
+      let musicOn = false;
+      let sfxOn = true;
+
+      // Combo system
+      let comboHits = 0;
+      let comboMultiplier = 1;
+      let lastTapTime = 0;
+      const comboWindow = 1500;
+
+      // Random events
+      let currentEvent = null;
+
+      // Quests
+      let dailyQuest = null;
+      let weeklyQuest = null;
+      let dailyQuestProgress = 0;
+      let weeklyQuestProgress = 0;
+      let dailyQuestCompleted = false;
+      let weeklyQuestCompleted = false;
+      let lastDailyQuestDay = null;
+      let lastWeeklyQuestWeek = null;
+
+      // Pets
+      let pets = [];
+      let petRollCost = 25;
+
+      // ADMIN
+      let isAdmin = false;
+      const ADMIN_PASSWORD = "trappboi";
+
+      // DUNGEON (state)
+      let dungeonWave = 1;
+      let dungeonInRun = false;
+
+      // DUNGEON COMBAT ENGINE
+      let dungeonEnemy = null;
+      let dungeonEnemyMaxHp = 0;
+      let dungeonEnemyHp = 0;
+      let dungeonEnemyAtk = 0;
+      let dungeonEnemyDef = 0;
+
+      let dungeonEnemyAttackInterval = null;
+      let heavyAttackOnCooldown = false;
+      let dungeonStunned = false;
+
+      function switchTab(name, el) {
+        document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+        document.getElementById("panel-" + name).classList.add("active");
+
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        el.classList.add("active");
+      }
+
+      function updateClock() {
+        document.getElementById("clock").textContent =
+          "Time: " + new Date().toLocaleTimeString();
+      }
+      setInterval(updateClock, 1000);
+      updateClock();
+
+      function showAchievement(text) {
+        const popup = document.getElementById("achievementPopup");
+        popup.innerHTML = "🏆 " + text;
+        popup.style.right = "20px";
+        setTimeout(() => {
+          popup.style.right = "-300px";
+        }, 3000);
+      }
+
+      function unlockAchievement(key, message) {
+        if (achievements[key]) return;
+        achievements[key] = true;
+        showAchievement(message);
+        saveGame();
+      }
+
+      function updateUI() {
+        document.getElementById("score").innerHTML = "Score: " + Math.floor(score);
+        document.getElementById("gemsDisplay").innerHTML = "Gems: " + Math.floor(gems);
+        document.getElementById("shardsDisplay").innerHTML = "Shards: " + Math.floor(shards);
+        document.getElementById("upgradeCost").innerHTML = upgradeCost;
+        document.getElementById("autoCost").innerHTML = autoCost;
+        document.getElementById("prestigeDisplay").innerHTML =
+          "Prestige: " + prestigePoints + " (x" + prestigeBoost.toFixed(1) + " boost)";
+        document.getElementById("shopPowerCost").textContent = shopPowerCost;
+        document.getElementById("shopAutoCost").textContent = shopAutoCost;
+        document.getElementById("shopBoostCost").textContent = shopBoostCost;
+        document.getElementById("gemTapCost").textContent = gemTapCost;
+        document.getElementById("gemAutoCost").textContent = gemAutoCost;
+        document.getElementById("gemBoostCost").textContent = gemBoostCost;
+        document.getElementById("lootboxCost").textContent = lootboxCost;
+        document.getElementById("weaponCost").textContent = weaponCost;
+        document.getElementById("armorCost").textContent = armorCost;
+        document.getElementById("petRollCost").textContent = petRollCost;
+        updateDailyStatus();
+        updateComboUI();
+        updateQuestUI();
+        updateCombatUI();
+        renderPets();
+        updateDungeonUI();
+      }
+
+      function updateCombatUI() {
+        document.getElementById("playerHpText").textContent =
+          Math.floor(playerHp) + " / " + Math.floor(playerMaxHp);
+        document.getElementById("playerAtkText").textContent = Math.floor(playerAttack);
+        document.getElementById("playerDefText").textContent = Math.floor(playerDefense);
+        document.getElementById("bossNameText").textContent = bossName;
+        document.getElementById("bossTierText").textContent = bossTier;
+      }
+
+      function spawnFloatText(x, y, text, isCrit = false) {
+        const float = document.createElement("div");
+        float.classList.add("floatText");
+        if (isCrit) float.classList.add("crit");
+        float.style.left = x + "px";
+        float.style.top = (y - 40) + "px";
+        float.innerHTML = text;
+        document.body.appendChild(float);
+        setTimeout(() => float.remove(), 1000);
+      }
+
+      function playClickSound(isCrit) {
+        if (!sfxOn) return;
+        const click = document.getElementById("clickSound");
+        const crit = document.getElementById("critSound");
+        (isCrit ? crit : click).play().catch(() => {});
+      }
+
+      function updateCombo(eventTime) {
+        if (eventTime - lastTapTime <= comboWindow) {
+          comboHits++;
+        } else {
+          comboHits = 1;
+        }
+        lastTapTime = eventTime;
+        comboMultiplier = 1 + Math.min(4, Math.floor(comboHits / 10)) * 0.5;
+        updateComboUI();
+      }
+
+      function updateComboUI() {
+        const el = document.getElementById("comboDisplay");
+        el.textContent = "Combo: x" + comboMultiplier.toFixed(1) + " (" + comboHits + " hits)";
+      }
+
+      function addPoint(event) {
+        const now = Date.now();
+        updateCombo(now);
+
+        let isCrit = Math.random() < 0.10;
+        let baseGain = getTotalTapPower() * prestigeBoost * comboMultiplier;
+        let gain = isCrit ? baseGain * 10 : baseGain;
+        gain = Math.floor(gain);
+        score += gain;
+
+        if (Math.random() < 0.02) {
+          gems += 1;
+          showAchievement("Gem found!");
+          progressQuestsOnGems(1);
+        }
+
+        spawnFloatText(event.clientX, event.clientY, "+" + gain, isCrit);
+        playClickSound(isCrit);
+
+        if (!achievements.firstClick) unlockAchievement("firstClick", "First Tap!");
+        if (score >= 100 && !achievements.score100) unlockAchievement("score100", "100 Score!");
+        if (score >= 1000 && !achievements.score1000) unlockAchievement("score1000", "1,000 Score!");
+
+        progressQuestsOnTap(gain);
+
+        gainPetXp(gain);
+
+        updateUI();
+        saveGame();
+      }
+
+      function buyUpgrade() {
+        if (score >= upgradeCost) {
+          score -= upgradeCost;
+          clickPower++;
+          playerAttack += 1;
+          upgradeCost = Math.floor(upgradeCost * 1.5);
+          updateUI();
+          saveGame();
+        }
+      }
+
+      function buyAuto() {
+        if (score >= autoCost) {
+          score -= autoCost;
+          autoClickers++;
+          autoCost = Math.floor(autoCost * 1.7);
+          if (autoClickers >= 10 && !achievements.tenAutos)
+            unlockAchievement("tenAutos", "10 Auto‑Tappers!");
+          updateUI();
+          saveGame();
+        }
+      }
+
+      setInterval(() => {
+        const totalAuto = getTotalAutoPower();
+        if (totalAuto > 0) {
+          const gain = totalAuto * prestigeBoost;
+          score += gain;
+          progressQuestsOnAuto(gain);
+          gainPetXp(gain / 2);
+          updateUI();
+          saveGame();
+        }
+      }, 1000);
+
+      function spawnGoldenButton() {
+        const btn = document.getElementById("goldenBtn");
+        btn.style.display = "inline-block";
+        setTimeout(() => btn.style.display = "none", 3000);
+      }
+
+      function goldenReward() {
+        score += 100 * prestigeBoost;
+        gems += 2;
+        if (!achievements.goldenClick)
+          unlockAchievement("goldenClick", "Golden Bonus!");
+        updateUI();
+        saveGame();
+        document.getElementById("goldenBtn").style.display = "none";
+      }
+
+      setInterval(() => {
+        if (Math.random() < 0.3) spawnGoldenButton();
+      }, 20000);
+
+      function claimDaily() {
+        const today = new Date().toDateString();
+        if (lastDaily === today) {
+          alert("You already claimed today's reward.");
+          return;
+        }
+        lastDaily = today;
+        score += 200 * prestigeBoost;
+        gems += 5;
+        shards += 2; // small shard drip from daily
+        unlockAchievement("daily", "Daily Reward!");
+        progressQuestsOnGems(5);
+        gainPetXp(200);
+        updateUI();
+        saveGame();
+      }
+
+      function updateDailyStatus() {
+        const today = new Date().toDateString();
+        const status = document.getElementById("dailyStatus");
+        if (lastDaily === today) {
+          status.textContent = "Daily reward claimed today.";
+        } else {
+          status.textContent = "Daily reward available.";
+        }
+      }
+
+      function buyShopItem(type) {
+        if (type === "power") {
+          if (score >= shopPowerCost) {
+            score -= shopPowerCost;
+            clickPower += 5;
+            playerAttack += 3;
+            shopPowerCost = Math.floor(shopPowerCost * 1.8);
+          }
+        } else if (type === "auto") {
+          if (score >= shopAutoCost) {
+            score -= shopAutoCost;
+            autoClickers += 2;
+            shopAutoCost = Math.floor(shopAutoCost * 1.8);
+          }
+        } else if (type === "boost") {
+          if (score >= shopBoostCost) {
+            score -= shopBoostCost;
+            prestigeBoost += 0.2;
+            shopBoostCost = Math.floor(shopBoostCost * 2);
+          }
+        }
+        updateUI();
+        saveGame();
+      }
+
+      function buyGear(type) {
+        if (type === "weapon") {
+          if (score >= weaponCost) {
+            score -= weaponCost;
+            playerAttack += 10;
+            weaponCost = Math.floor(weaponCost * 2);
+          }
+        } else if (type === "armor") {
+          if (score >= armorCost) {
+            score -= armorCost;
+            playerMaxHp += 20;
+            playerHp = playerMaxHp;
+            playerDefense += 2;
+            armorCost = Math.floor(armorCost * 2);
+          }
+        }
+        updateUI();
+        saveGame();
+      }
+
+      function buyGemUpgrade(type) {
+        if (type === "tap") {
+          if (gems >= gemTapCost) {
+            gems -= gemTapCost;
+            clickPower += 10;
+            playerAttack += 5;
+            gemTapCost = Math.floor(gemTapCost * 1.8);
+          }
+        } else if (type === "auto") {
+          if (gems >= gemAutoCost) {
+            gems -= gemAutoCost;
+            autoClickers += 5;
+            gemAutoCost = Math.floor(gemAutoCost * 1.8);
+          }
+        } else if (type === "boost") {
+          if (gems >= gemBoostCost) {
+            gems -= gemBoostCost;
+            prestigeBoost += 0.5;
+            gemBoostCost = Math.floor(gemBoostCost * 2);
+          }
+        }
+        updateUI();
+        saveGame();
+      }
+
+      function openLootbox() {
+        if (gems < lootboxCost) {
+          alert("Not enough Gems!");
+          return;
+        }
+        gems -= lootboxCost;
+
+        const roll = Math.random();
+        let result = "";
+
+        if (roll < 0.30) {
+          const gain = 200 * prestigeBoost;
+          score += gain;
+          result = "You gained " + gain + " score!";
+        } else if (roll < 0.55) {
+          const gain = 5;
+          gems += gain;
+          progressQuestsOnGems(gain);
+          result = "You gained " + gain + " Gems!";
+        } else if (roll < 0.8) {
+          clickPower += 5;
+          playerAttack += 3;
+          result = "You gained +5 Tap Power and +3 Attack!";
+        } else {
+          prestigeBoost += 0.5;
+          shards += 5; // high roll gives shards too
+          result = "You gained +0.5 Prestige Boost and 5 Shards!";
+        }
+
+        document.getElementById("lootboxResult").textContent = result;
+        updateUI();
+        saveGame();
+      }
+
+      function startBoss() {
+        if (bossActive) return;
+
+        bossTier++;
+        const baseHp = 500;
+        const baseAtk = 10;
+        bossMaxHp = baseHp + bossTier * 300 + prestigePoints * 200;
+        bossHp = bossMaxHp;
+        bossAttack = baseAtk + bossTier * 5 + prestigePoints * 2;
+
+        const names = ["Slime King", "Shadow Beast", "Crystal Titan", "Inferno Warlord", "Void Dragon"];
+        bossName = names[(bossTier - 1) % names.length];
+
+        bossActive = true;
+        document.getElementById("bossStatus").textContent =
+          "Boss " + bossName + " (Tier " + bossTier + ") has appeared!";
+
+        updateBossUI();
+        updateCombatUI();
+
+        if (bossAttackInterval) clearInterval(bossAttackInterval);
+        bossAttackInterval = setInterval(bossAttackPlayer, 2000);
+      }
+
+      function bossAttackPlayer() {
+        if (!bossActive) return;
+        let dmg = bossAttack - playerDefense;
+        if (dmg < 1) dmg = 1;
+        playerHp -= dmg;
+        if (playerHp <= 0) {
+          playerHp = 0;
+          bossActive = false;
+          clearInterval(bossAttackInterval);
+          document.getElementById("bossStatus").textContent =
+            "You were defeated by " + bossName + ".";
+        }
+        updateCombatUI();
+        updateBossUI();
+        saveGame();
+      }
+
+      function hitBoss() {
+        if (!bossActive) return;
+        const dmg = (getTotalTapPower() + playerAttack) * prestigeBoost * 3;
+        bossHp -= dmg;
+        if (bossHp <= 0) {
+          bossHp = 0;
+          bossActive = false;
+          clearInterval(bossAttackInterval);
+          document.getElementById("bossStatus").textContent =
+            "Boss defeated! +500 score, +3 Gems, +2 Shards.";
+          score += 500 * prestigeBoost;
+          gems += 3;
+          shards += 2;
+          progressQuestsOnBossKill();
+          gainPetXp(500);
+        }
+        updateBossUI();
+        updateCombatUI();
+        updateUI();
+        saveGame();
+      }
+
+      function updateBossUI() {
+        const inner = document.getElementById("bossHpBarInner");
+        const text = document.getElementById("bossHpText");
+        if (bossMaxHp <= 0) {
+          inner.style.width = "0%";
+          text.textContent = "0 / 0";
+          return;
+        }
+        const pct = Math.max(0, (bossHp / bossMaxHp) * 100);
+        inner.style.width = pct + "%";
+        text.textContent = Math.floor(bossHp) + " / " + bossMaxHp;
+      }
+
+      function prestige() {
+        if (score < 1000) {
+          alert("You need 1000 score to prestige!");
+          return;
+        }
+        prestigePoints++;
+        prestigeBoost = 1 + prestigePoints * 0.1;
+        if (!achievements.firstPrestige)
+          unlockAchievement("firstPrestige", "First Prestige!");
+
+        score = 0;
+        clickPower = 1;
+        upgradeCost = 20;
+        autoCost = 50;
+        autoClickers = 0;
+
+        playerMaxHp = 100 + prestigePoints * 10;
+        playerHp = playerMaxHp;
+        playerAttack = 10 + prestigePoints * 2;
+        playerDefense = prestigePoints;
+
+        bossTier = 0;
+        bossActive = false;
+        bossMaxHp = 0;
+        bossHp = 0;
+        bossName = "None";
+        if (bossAttackInterval) clearInterval(bossAttackInterval);
+
+        pets.forEach(p => { p.level = 1; p.xp = 0; });
+
+        shards += 10; // prestige bonus shards
+
+        updateUI();
+        updateGoldLock();
+        saveGame();
+      }
+
+      function changeTheme(theme) {
+        if (theme === "gold" && prestigePoints < 5) {
+          alert("Prestige Gold unlocks at Prestige 5!");
+          document.getElementById("themeSelect").value = currentTheme;
+          return;
+        }
+        document.body.classList.remove("neon", "inferno", "frost", "retro", "gold");
+        document.body.classList.add(theme);
+        currentTheme = theme;
+        localStorage.setItem("clickerTheme", theme);
+      }
+
+      function loadTheme() {
+        const saved = localStorage.getItem("clickerTheme") || "neon";
+        currentTheme = saved;
+        document.body.classList.add(saved);
+        document.getElementById("themeSelect").value = saved;
+        updateGoldLock();
+      }
+
+      function updateGoldLock() {
+        const goldOption = document.querySelector("#themeSelect option[value='gold']");
+        if (!goldOption) return;
+        if (prestigePoints >= 5) {
+          goldOption.disabled = false;
+          goldOption.textContent = "Prestige Gold";
+        } else {
+          goldOption.disabled = true;
+          goldOption.textContent = "Prestige Gold (Locked)";
+        }
+      }
+
+      function toggleMusicSetting() {
+        musicOn = document.getElementById("musicToggle").checked;
+        const bg = document.getElementById("bgMusic");
+        if (musicOn) bg.play().catch(() => {});
+        else bg.pause();
+        saveGame();
+      }
+
+      function toggleSfxSetting() {
+        sfxOn = document.getElementById("sfxToggle").checked;
+        saveGame();
+      }
+
+      function resetGame() {
+        if (!confirm("Reset all progress?")) return;
+        localStorage.removeItem("clickerSave");
+        location.reload();
+      }
+
+      function applyOfflineEarnings() {
+        if (!lastOfflineTime) return;
+        const now = Date.now();
+        const diffSec = Math.floor((now - lastOfflineTime) / 1000);
+        if (diffSec <= 5) return;
+
+        const maxSec = 60 * 60 * 4;
+        const effectiveSec = Math.min(diffSec, maxSec);
+        const offlineGain = effectiveSec * getTotalAutoPower() * prestigeBoost;
+        if (offlineGain > 0) {
+          score += offlineGain;
+          showAchievement("Offline earnings: +" + Math.floor(offlineGain) + " score");
+          gainPetXp(offlineGain / 2);
+        }
+      }
+
+      window.addEventListener("beforeunload", () => {
+        lastOfflineTime = Date.now();
+        saveGame();
+      });
+
+      function triggerRandomEvent() {
+        if (currentEvent) return;
+        const roll = Math.random();
+        if (roll < 0.5) return;
+
+        const eventText = document.getElementById("eventText");
+        const btnA = document.getElementById("eventChoiceA");
+        const btnB = document.getElementById("eventChoiceB");
+
+        const typeRoll = Math.random();
+        if (typeRoll < 0.33) {
+          currentEvent = {
+            id: "riskReward",
+            text: "A shady trader offers you a deal.",
+            choiceA: { text: "Risk 200 score for chance at 600", effect: "risk" },
+            choiceB: { text: "Decline", effect: "none" }
+          };
+        } else if (typeRoll < 0.66) {
+          currentEvent = {
+            id: "gemOffer",
+            text: "A glowing crystal appears.",
+            choiceA: { text: "Spend 100 score for 3 Gems", effect: "buyGems" },
+            choiceB: { text: "Ignore it", effect: "none" }
+          };
+        } else {
+          currentEvent = {
+            id: "blessing",
+            text: "You feel a strange blessing.",
+            choiceA: { text: "Accept (+0.3 Prestige Boost, +3 Shards)", effect: "boost" },
+            choiceB: { text: "Refuse", effect: "none" }
+          };
+        }
+
+        eventText.textContent = currentEvent.text;
+        btnA.textContent = currentEvent.choiceA.text;
+        btnB.textContent = currentEvent.choiceB.text;
+        btnA.style.display = "inline-block";
+        btnB.style.display = "inline-block";
+      }
+
+      function chooseEvent(choice) {
+        if (!currentEvent) return;
+        const btnA = document.getElementById("eventChoiceA");
+        const btnB = document.getElementById("eventChoiceB");
+        const eventText = document.getElementById("eventText");
+
+        const chosen = choice === "A" ? currentEvent.choiceA : currentEvent.choiceB;
+
+        if (chosen.effect === "risk") {
+          if (score >= 200) {
+            score -= 200;
+            if (Math.random() < 0.5) {
+              score += 600;
+              eventText.textContent = "You won the gamble! +400 net score.";
+            } else {
+              eventText.textContent = "You lost the gamble.";
+            }
+          } else {
+            eventText.textContent = "You didn't have enough score to risk.";
+          }
+        } else if (chosen.effect === "buyGems") {
+          if (score >= 100) {
+            score -= 100;
+            gems += 3;
+            progressQuestsOnGems(3);
+            eventText.textContent = "You gained 3 Gems.";
+          } else {
+            eventText.textContent = "Not enough score.";
+          }
+        } else if (chosen.effect === "boost") {
+          prestigeBoost += 0.3;
+          shards += 3;
+          eventText.textContent = "You feel stronger. Prestige Boost increased and you gained Shards.";
+        } else {
+          eventText.textContent = "You walk away.";
+        }
+
+        btnA.style.display = "none";
+        btnB.style.display = "none";
+        currentEvent = null;
+        updateUI();
+        saveGame();
+      }
+
+      setInterval(triggerRandomEvent, 45000);
+
+      function getWeekKey(date) {
+        const d = new Date(date);
+        const onejan = new Date(d.getFullYear(), 0, 1);
+        const millisInDay = 86400000;
+        return d.getFullYear() + "-W" +
+          Math.floor(((d - onejan) / millisInDay + onejan.getDay() + 1) / 7);
+      }
+
+      function generateDailyQuest() {
+        const today = new Date().toDateString();
+        if (lastDailyQuestDay === today && dailyQuest) return;
+
+        lastDailyQuestDay = today;
+        dailyQuestProgress = 0;
+        dailyQuestCompleted = false;
+
+        const roll = Math.random();
+        if (roll < 0.33) {
+          dailyQuest = { id: "tap", text: "Earn 2,000 score today.", target: 2000, type: "score" };
+        } else if (roll < 0.66) {
+          dailyQuest = { id: "gems", text: "Earn 5 Gems today.", target: 5, type: "gems" };
+        } else {
+          dailyQuest = { id: "boss", text: "Defeat 1 boss today.", target: 1, type: "boss" };
+        }
+      }
+
+      function generateWeeklyQuest() {
+        const weekKey = getWeekKey(new Date());
+        if (lastWeeklyQuestWeek === weekKey && weeklyQuest) return;
+
+        lastWeeklyQuestWeek = weekKey;
+        weeklyQuestProgress = 0;
+        weeklyQuestCompleted = false;
+
+        const roll = Math.random();
+        if (roll < 0.33) {
+          weeklyQuest = { id: "bigScore", text: "Earn 50,000 score this week.", target: 50000, type: "score" };
+        } else if (roll < 0.66) {
+          weeklyQuest = { id: "gemsWeek", text: "Earn 30 Gems this week.", target: 30, type: "gems" };
+        } else {
+          weeklyQuest = { id: "bossWeek", text: "Defeat 10 bosses this week.", target: 10, type: "boss" };
+        }
+      }
+
+      function updateQuestUI() {
+        const dText = document.getElementById("dailyQuestText");
+        const dProg = document.getElementById("dailyQuestProgress");
+        const wText = document.getElementById("weeklyQuestText");
+        const wProg = document.getElementById("weeklyQuestProgress");
+
+        if (dailyQuest) {
+          dText.textContent = dailyQuest.text;
+          dProg.textContent = "Progress: " + dailyQuestProgress + " / " + dailyQuest.target +
+            (dailyQuestCompleted ? " (Completed)" : "");
+        } else {
+          dText.textContent = "No daily quest.";
+          dProg.textContent = "";
+        }
+
+        if (weeklyQuest) {
+          wText.textContent = weeklyQuest.text;
+          wProg.textContent = "Progress: " + weeklyQuestProgress + " / " + weeklyQuest.target +
+            (weeklyQuestCompleted ? " (Completed)" : "");
+        } else {
+          wText.textContent = "No weekly quest.";
+          wProg.textContent = "";
+        }
+      }
+
+      function progressQuestsOnTap(gainScore) {
+        if (dailyQuest && dailyQuest.type === "score" && !dailyQuestCompleted) {
+          dailyQuestProgress += gainScore;
+          if (dailyQuestProgress >= dailyQuest.target) {
+            dailyQuestCompleted = true;
+          }
+        }
+        if (weeklyQuest && weeklyQuest.type === "score" && !weeklyQuestCompleted) {
+          weeklyQuestProgress += gainScore;
+          if (weeklyQuestProgress >= weeklyQuest.target) {
+            weeklyQuestCompleted = true;
+          }
+        }
+      }
+
+      function progressQuestsOnAuto(gainScore) {
+        progressQuestsOnTap(gainScore);
+      }
+
+      function progressQuestsOnGems(gainGems) {
+        if (dailyQuest && dailyQuest.type === "gems" && !dailyQuestCompleted) {
+          dailyQuestProgress += gainGems;
+          if (dailyQuestProgress >= dailyQuest.target) {
+            dailyQuestCompleted = true;
+          }
+        }
+        if (weeklyQuest && weeklyQuest.type === "gems" && !weeklyQuestCompleted) {
+          weeklyQuestProgress += gainGems;
+          if (weeklyQuestProgress >= weeklyQuest.target) {
+            weeklyQuestCompleted = true;
+          }
+        }
+      }
+
+      function progressQuestsOnBossKill() {
+        if (dailyQuest && dailyQuest.type === "boss" && !dailyQuestCompleted) {
+          dailyQuestProgress += 1;
+          if (dailyQuestProgress >= dailyQuest.target) {
+            dailyQuestCompleted = true;
+          }
+        }
+        if (weeklyQuest && weeklyQuest.type === "boss" && !weeklyQuestCompleted) {
+          weeklyQuestProgress += 1;
+          if (weeklyQuestProgress >= weeklyQuest.target) {
+            weeklyQuestCompleted = true;
+          }
+        }
+      }
+
+      function claimDailyQuest() {
+        if (!dailyQuest || !dailyQuestCompleted) {
+          alert("Daily quest not completed yet.");
+          return;
+        }
+        score += 1000 * prestigeBoost;
+        gems += 10;
+        shards += 5;
+        progressQuestsOnGems(10);
+        dailyQuestCompleted = false;
+        dailyQuest = null;
+        alert("Daily quest reward claimed!");
+        generateDailyQuest();
+        gainPetXp(1000);
+        updateUI();
+        saveGame();
+      }
+
+      function claimWeeklyQuest() {
+        if (!weeklyQuest || !weeklyQuestCompleted) {
+          alert("Weekly quest not completed yet.");
+          return;
+        }
+        score += 10000 * prestigeBoost;
+        gems += 30;
+        shards += 20;
+        progressQuestsOnGems(30);
+        weeklyQuestCompleted = false;
+        weeklyQuest = null;
+        alert("Weekly quest reward claimed!");
+        generateWeeklyQuest();
+        gainPetXp(5000);
+        updateUI();
+        saveGame();
+      }
+
+      // PET SYSTEM
+
+      const PET_POOL = [
+        { name: "Spark Pup", role: "Tap", rarity: "Common", tap: 2, auto: 0, boost: 0.0 },
+        { name: "Gear Cat", role: "Auto", rarity: "Common", tap: 0, auto: 2, boost: 0.0 },
+        { name: "Rune Owl", role: "Boost", rarity: "Common", tap: 0, auto: 0, boost: 0.05 },
+
+        { name: "Volt Fox", role: "Tap", rarity: "Rare", tap: 5, auto: 1, boost: 0.05 },
+        { name: "Clock Hare", role: "Auto", rarity: "Rare", tap: 1, auto: 5, boost: 0.05 },
+        { name: "Aura Wolf", role: "Boost", rarity: "Rare", tap: 2, auto: 2, boost: 0.1 },
+
+        { name: "Nebula Dragon", role: "Hybrid", rarity: "Epic", tap: 10, auto: 8, boost: 0.2 },
+        { name: "Crystal Phoenix", role: "Tap", rarity: "Epic", tap: 15, auto: 3, boost: 0.15 },
+        { name: "Titan Golem", role: "Auto", rarity: "Epic", tap: 3, auto: 15, boost: 0.15 },
+
+        { name: "Eclipse Spirit", role: "Hybrid", rarity: "Legendary", tap: 25, auto: 20, boost: 0.4 },
+        { name: "Starlight Kitsune", role: "Tap", rarity: "Legendary", tap: 35, auto: 10, boost: 0.3 },
+        { name: "Void Sentinel", role: "Auto", rarity: "Legendary", tap: 10, auto: 35, boost: 0.3 }
+      ];
+
+      function rollPet() {
+        if (!isAdmin && gems < petRollCost) {
+          alert("Not enough Gems!");
+          return;
+        }
+        if (!isAdmin) {
+          gems -= petRollCost;
+          petRollCost = Math.floor(petRollCost * 1.3);
+        }
+
+        const r = Math.random();
+        let rarity;
+        if (r < 0.55) rarity = "Common";
+        else if (r < 0.85) rarity = "Rare";
+        else if (r < 0.97) rarity = "Epic";
+        else rarity = "Legendary";
+
+        const candidates = PET_POOL.filter(p => p.rarity === rarity);
+        const base = candidates[Math.floor(Math.random() * candidates.length)];
+
+        const pet = {
+          id: Date.now() + "-" + Math.floor(Math.random() * 9999),
+          name: base.name,
+          role: base.role,
+          rarity: base.rarity,
+          baseTap: base.tap,
+          baseAuto: base.auto,
+          baseBoost: base.boost,
+          level: 1,
+          xp: 0
+        };
+        pets.push(pet);
+
+        document.getElementById("petRollResult").textContent =
+          "You adopted a " + pet.rarity + " " + pet.name + " (" + pet.role + ")!";
+
+        updateUI();
+        saveGame();
+      }
+
+      function gainPetXp(amount) {
+        if (pets.length === 0) return;
+        const xpGain = Math.floor(amount / 50);
+        if (xpGain <= 0) return;
+
+        pets.forEach(p => {
+          p.xp += xpGain;
+          const needed = p.level * 100;
+          if (p.xp >= needed) {
+            p.xp -= needed;
+            p.level++;
+            showAchievement(p.name + " leveled up to " + p.level + "!");
+          }
+        });
+      }
+
+      function getPetStats(pet) {
+        const mult = 1 + (pet.level - 1) * 0.25;
+        return {
+          tap: pet.baseTap * mult,
+          auto: pet.baseAuto * mult,
+          boost: pet.baseBoost * mult
+        };
+      }
+
+      function getTotalTapPower() {
+        let petTap = 0;
+        pets.forEach(p => {
+          petTap += getPetStats(p).tap;
+        });
+        return clickPower + petTap;
+      }
+
+      function getTotalAutoPower() {
+        let petAuto = 0;
+        pets.forEach(p => {
+          petAuto += getPetStats(p).auto;
+        });
+        return autoClickers + petAuto;
+      }
+
+      function getTotalPetBoost() {
+        let b = 0;
+        pets.forEach(p => {
+          b += getPetStats(p).boost;
+        });
+        return b;
+      }
+
+      function renderPets() {
+        const container = document.getElementById("petList");
+        container.innerHTML = "";
+        if (pets.length === 0) {
+          container.innerHTML = "<p>No pets yet. Adopt one with Gems!</p>";
+          return;
+        }
+
+        const totalBoost = getTotalPetBoost();
+        const summary = document.createElement("p");
+        summary.textContent =
+          "Total Pet Boost: +" + totalBoost.toFixed(2) + " Prestige, +" +
+          Math.floor(getTotalAutoPower() - autoClickers) + " Auto, +" +
+          Math.floor(getTotalTapPower() - clickPower) + " Tap";
+        container.appendChild(summary);
+
+        pets.forEach(p => {
+          const stats = getPetStats(p);
+          const div = document.createElement("div");
+          div.classList.add("pet-card");
+          div.classList.add(
+            p.rarity === "Legendary" ? "pet-legendary" :
+            p.rarity === "Epic" ? "pet-epic" :
+            p.rarity === "Rare" ? "pet-rare" : "pet-common"
+          );
+          div.innerHTML =
+            "<strong>" + p.name + "</strong> [" + p.rarity + " " + p.role + "]<br>" +
+            "Level " + p.level + " | XP: " + p.xp + "<br>" +
+            "+Tap: " + Math.floor(stats.tap) +
+            " | +Auto: " + Math.floor(stats.auto) +
+            " | +Boost: " + stats.boost.toFixed(2);
+          container.appendChild(div);
+        });
+      }
+
+      // ADMIN PANEL LOGIC
+
+      function unlockAdminPrompt() {
+        const pwd = prompt("Enter admin password:");
+        if (pwd === ADMIN_PASSWORD) {
+          isAdmin = true;
+          const btn = document.getElementById("adminTabBtn");
+          btn.classList.remove("hidden-admin");
+          showAchievement("Admin mode unlocked");
+        } else if (pwd !== null) {
+          alert("Wrong password.");
+        }
+      }
+
+      document.addEventListener("keydown", (e) => {
+        if (e.shiftKey && e.key.toLowerCase() === "a") {
+          unlockAdminPrompt();
+        }
+      });
+
+      function adminAddScore(amount) {
+        score += amount;
+        updateUI();
+        saveGame();
+      }
+
+      function adminAddGems(amount) {
+        gems += amount;
+        updateUI();
+        saveGame();
+      }
+
+      function adminAddShards(amount) {
+        shards += amount;
+        updateUI();
+        saveGame();
+      }
+
+      function adminAddPrestige(amount) {
+        prestigePoints += amount;
+        prestigeBoost = 1 + prestigePoints * 0.1;
+        updateGoldLock();
+        updateUI();
+        saveGame();
+      }
+
+      function adminBoostStats() {
+        clickPower += 50;
+        autoClickers += 50;
+        playerAttack += 100;
+        playerDefense += 50;
+        playerMaxHp += 500;
+        playerHp = playerMaxHp;
+        updateUI();
+        saveGame();
+      }
+
+      function adminLevelAllPets() {
+        pets.forEach(p => p.level++);
+        updateUI();
+        saveGame();
+      }
+
+      function adminKillBoss() {
+        if (!bossActive) return;
+        bossHp = 0;
+        bossActive = false;
+        clearInterval(bossAttackInterval);
+        document.getElementById("bossStatus").textContent =
+          "Boss defeated by admin. +500 score, +3 Gems, +2 Shards.";
+        score += 500 * prestigeBoost;
+        gems += 3;
+        shards += 2;
+        progressQuestsOnBossKill();
+        gainPetXp(500);
+        updateBossUI();
+        updateCombatUI();
+        updateUI();
+        saveGame();
+      }
+
+      function adminCompleteDaily() {
+        if (!dailyQuest) generateDailyQuest();
+        dailyQuestCompleted = true;
+        dailyQuestProgress = dailyQuest.target;
+        updateQuestUI();
+        saveGame();
+      }
+
+      function adminCompleteWeekly() {
+        if (!weeklyQuest) generateWeeklyQuest();
+        weeklyQuestCompleted = true;
+        weeklyQuestProgress = weeklyQuest.target;
+        updateQuestUI();
+        saveGame();
+      }
+
+      function adminResetDaily() {
+        lastDaily = null;
+        updateDailyStatus();
+        saveGame();
+      }
+
+      function saveGame() {
+        const data = {
+          score,
+          clickPower,
+          upgradeCost,
+          autoCost,
+          autoClickers,
+          prestigePoints,
+          prestigeBoost,
+          currentTheme,
+          achievements,
+          lastDaily,
+          shopPowerCost,
+          shopAutoCost,
+          shopBoostCost,
+          musicOn,
+          sfxOn,
+          gems,
+          shards,
+          gemTapCost,
+          gemAutoCost,
+          gemBoostCost,
+          lootboxCost,
+          lastOfflineTime,
+          comboHits,
+          comboMultiplier,
+          lastTapTime,
+          dailyQuest,
+          weeklyQuest,
+          dailyQuestProgress,
+          weeklyQuestProgress,
+          dailyQuestCompleted,
+          weeklyQuestCompleted,
+          lastDailyQuestDay,
+          lastWeeklyQuestWeek,
+          playerMaxHp,
+          playerHp,
+          playerAttack,
+          playerDefense,
+          weaponCost,
+          armorCost,
+          bossTier,
+          pets,
+          petRollCost,
+          dungeonWave,
+          dungeonInRun,
+          dungeonEnemyMaxHp,
+          dungeonEnemyHp
+        };
+        localStorage.setItem("clickerSave", JSON.stringify(data));
+      }
+
+      function loadGame() {
+        const save = JSON.parse(localStorage.getItem("clickerSave"));
+        if (!save) {
+          generateDailyQuest();
+          generateWeeklyQuest();
+          updateUI();
+          return;
+        }
+        score = save.score ?? 0;
+        clickPower = save.clickPower ?? 1;
+        upgradeCost = save.upgradeCost ?? 20;
+        autoCost = save.autoCost ?? 50;
+        autoClickers = save.autoClickers ?? 0;
+        prestigePoints = save.prestigePoints ?? 0;
+        prestigeBoost = save.prestigeBoost ?? 1;
+        currentTheme = save.currentTheme || "neon";
+        achievements = save.achievements || achievements;
+        lastDaily = save.lastDaily || null;
+        shopPowerCost = save.shopPowerCost || shopPowerCost;
+        shopAutoCost = save.shopAutoCost || shopAutoCost;
+        shopBoostCost = save.shopBoostCost || shopBoostCost;
+        musicOn = save.musicOn ?? false;
+        sfxOn = save.sfxOn ?? true;
+        gems = save.gems ?? 0;
+        shards = save.shards ?? 0;
+        gemTapCost = save.gemTapCost ?? gemTapCost;
+        gemAutoCost = save.gemAutoCost ?? gemAutoCost;
+        gemBoostCost = save.gemBoostCost ?? gemBoostCost;
+        lootboxCost = save.lootboxCost ?? lootboxCost;
+        lastOfflineTime = save.lastOfflineTime ?? null;
+        comboHits = save.comboHits ?? 0;
+        comboMultiplier = save.comboMultiplier ?? 1;
+        lastTapTime = save.lastTapTime ?? 0;
+        dailyQuest = save.dailyQuest ?? null;
+        weeklyQuest = save.weeklyQuest ?? null;
+        dailyQuestProgress = save.dailyQuestProgress ?? 0;
+        weeklyQuestProgress = save.weeklyQuestProgress ?? 0;
+        dailyQuestCompleted = save.dailyQuestCompleted ?? false;
+        weeklyQuestCompleted = save.weeklyQuestCompleted ?? false;
+        lastDailyQuestDay = save.lastDailyQuestDay ?? null;
+        lastWeeklyQuestWeek = save.lastWeeklyQuestWeek ?? null;
+
+        playerMaxHp = save.playerMaxHp ?? 100;
+        playerHp = save.playerHp ?? playerMaxHp;
+        playerAttack = save.playerAttack ?? 10;
+        playerDefense = save.playerDefense ?? 0;
+        weaponCost = save.weaponCost ?? weaponCost;
+        armorCost = save.armorCost ?? armorCost;
+        bossTier = save.bossTier ?? 0;
+
+        pets = save.pets ?? [];
+        petRollCost = save.petRollCost ?? petRollCost;
+
+        dungeonWave = save.dungeonWave ?? 1;
+        dungeonInRun = save.dungeonInRun ?? false;
+        dungeonEnemyMaxHp = save.dungeonEnemyMaxHp ?? 0;
+        dungeonEnemyHp = save.dungeonEnemyHp ?? 0;
+
+        document.getElementById("musicToggle").checked = musicOn;
+        document.getElementById("sfxToggle").checked = sfxOn;
+
+        generateDailyQuest();
+        generateWeeklyQuest();
+        applyOfflineEarnings();
+        updateUI();
+        updateGoldLock();
+      }
+
+      function submitScore() {
+        const name = document.getElementById("playerName").value.trim();
+        if (!name) {
+          alert("Enter a name first.");
+          return;
+        }
+        if (typeof google !== "undefined" && google.script && google.script.run) {
+          google.script.run.withSuccessHandler(() => {
+            alert("Score submitted!");
+            loadLeaderboard();
+          }).submitScore(name, Math.floor(score));
+        } else {
+          alert("Backend not connected (Apps Script needed).");
+        }
+      }
+
+      function loadLeaderboard() {
+        if (typeof google !== "undefined" && google.script && google.script.run) {
+          google.script.run.withSuccessHandler(renderLeaderboard).getLeaderboard();
+        } else {
+          alert("Backend not connected (Apps Script needed).");
+        }
+      }
+
+      function renderLeaderboard(data) {
+        const body = document.getElementById("leaderBody");
+        body.innerHTML = "";
+        if (!data || data.length === 0) {
+          body.innerHTML = "<tr><td colspan='3'>No data yet.</td></tr>";
+          return;
+        }
+        data.forEach((row, i) => {
+          const tr = document.createElement("tr");
+          tr.innerHTML =
+            "<td>" + (i + 1) + "</td><td>" + row.name + "</td><td>" + row.score + "</td>";
+          body.appendChild(tr);
+        });
+      }
+
+      // DUNGEON LOGIC
+
+      function updateDungeonEnemyUI() {
+        const waveText = document.getElementById("dungeonWaveText");
+        if (dungeonEnemy) {
+          waveText.textContent = `Wave ${dungeonWave} — ${dungeonEnemy.type}`;
+        } else {
+          waveText.textContent = `Wave ${dungeonWave}`;
+        }
+
+        const enemyBar = document.getElementById("enemyHpBarInner");
+        if (dungeonEnemyMaxHp > 0) {
+          const pct = Math.max(0, (dungeonEnemyHp / dungeonEnemyMaxHp) * 100);
+          enemyBar.style.width = pct + "%";
+        } else {
+          enemyBar.style.width = "0%";
+        }
+
+        const playerBar = document.getElementById("playerHpBarInner");
+        if (playerMaxHp > 0) {
+          const pct2 = Math.max(0, (playerHp / playerMaxHp) * 100);
+          playerBar.style.width = pct2 + "%";
+        } else {
+          playerBar.style.width = "0%";
+        }
+      }
+
+      function updateDungeonUI() {
+        const msg = document.getElementById("dungeonMessage");
+        if (!dungeonInRun) {
+          msg.textContent = "Press Start Run to begin.";
+        }
+        updateDungeonEnemyUI();
+      }
+
+      function generateDungeonEnemy() {
+        const wave = dungeonWave;
+
+        let hp = 200 + wave * 60;
+        let atk = 5 + wave * 3;
+        let def = wave * 0.5;
+
+        let type = "Normal";
+
+        if (wave % 20 === 0) {
+          hp *= 4;
+          atk *= 4;
+          def *= 4;
+          type = "Boss";
+        } else if (wave % 10 === 0) {
+          hp *= 2;
+          atk *= 2;
+          def *= 2;
+          type = "Elite";
+        }
+
+        dungeonEnemyMaxHp = Math.floor(hp);
+        dungeonEnemyHp = dungeonEnemyMaxHp;
+        dungeonEnemyAtk = Math.floor(atk);
+        dungeonEnemyDef = Math.floor(def);
+
+        dungeonEnemy = {
+          name: type + " Enemy",
+          type: type
+        };
+
+        updateDungeonEnemyUI();
+      }
+
+      function startDungeonEnemyAttacks() {
+        if (dungeonEnemyAttackInterval) clearInterval(dungeonEnemyAttackInterval);
+
+        dungeonEnemyAttackInterval = setInterval(() => {
+          if (!dungeonInRun) return;
+          if (dungeonStunned) return;
+
+          let dmg = dungeonEnemyAtk - playerDefense;
+          if (dmg < 1) dmg = 1;
+
+          playerHp -= dmg;
+          if (playerHp <= 0) {
+            playerHp = 0;
+            endDungeonRun(false);
+            updateDungeonEnemyUI();
+            updateCombatUI();
+            return;
+          }
+
+          updateDungeonEnemyUI();
+          updateCombatUI();
+        }, 2000);
+      }
+
+      function startDungeonRun() {
+        if (dungeonInRun) return;
+
+        dungeonInRun = true;
+        dungeonWave = 1;
+
+        document.getElementById("dungeonMessage").textContent = "Entering the Crystal Cavern...";
+
+        generateDungeonEnemy();
+        startDungeonEnemyAttacks();
+        updateDungeonEnemyUI();
+        saveGame();
+      }
+
+      function dungeonAttack() {
+        if (!dungeonInRun) return;
+
+        let dmg = (getTotalTapPower() + playerAttack) * prestigeBoost;
+        dmg -= dungeonEnemyDef;
+        if (dmg < 1) dmg = 1;
+
+        dungeonEnemyHp -= Math.floor(dmg);
+
+        if (dungeonEnemyHp <= 0) {
+          dungeonEnemyHp = 0;
+          nextDungeonWave();
+        }
+
+        updateDungeonEnemyUI();
+      }
+
+      function dungeonHeavyAttack() {
+        if (!dungeonInRun) return;
+        if (heavyAttackOnCooldown) return;
+
+        heavyAttackOnCooldown = true;
+        document.getElementById("dungeonHeavyBtn").textContent = "Cooldown...";
+
+        setTimeout(() => {
+          heavyAttackOnCooldown = false;
+          document.getElementById("dungeonHeavyBtn").textContent = "Heavy Attack";
+        }, 2000);
+
+        let dmg = (getTotalTapPower() + playerAttack) * prestigeBoost;
+        dmg = dmg * 3;
+
+        if (Math.random() < 0.10) dmg *= 5;
+
+        if (Math.random() < 0.20) {
+          dungeonStunned = true;
+          setTimeout(() => dungeonStunned = false, 1000);
+        }
+
+        dmg -= dungeonEnemyDef;
+        if (dmg < 1) dmg = 1;
+
+        dungeonEnemyHp -= Math.floor(dmg);
+
+        if (dungeonEnemyHp <= 0) {
+          dungeonEnemyHp = 0;
+          nextDungeonWave();
+        }
+
+        updateDungeonEnemyUI();
+      }
+
+      function nextDungeonWave() {
+        dungeonWave++;
+
+        score += 50 * dungeonWave;
+        shards += 1 + Math.floor(dungeonWave / 5);
+        if (Math.random() < 0.10) gems++;
+
+        document.getElementById("dungeonMessage").textContent =
+          `Wave cleared! +${50 * dungeonWave} score, +${1 + Math.floor(dungeonWave / 5)} shards`;
+
+        generateDungeonEnemy();
+        updateDungeonEnemyUI();
+        saveGame();
+      }
+
+      function endDungeonRun(victory) {
+        dungeonInRun = false;
+        clearInterval(dungeonEnemyAttackInterval);
+
+        if (!victory) {
+          document.getElementById("dungeonMessage").textContent =
+            `You died on Wave ${dungeonWave}. Rewards kept.`;
+        }
+
+        saveGame();
+      }
+
+      loadGame();
+      loadTheme();
+    </script>
+  </body>
+</html>
